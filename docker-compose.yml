@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  web:
+    image: nginx:alpine
+    container_name: biblioteca_web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./app/html:/usr/share/nginx/html:ro
+    networks:
+      - red_biblioteca
+    depends_on:
+      - base_datos
+
+  base_datos:
+    image: postgres:15-alpine
+    container_name: biblioteca_db
+    environment:
+      POSTGRES_DB: db_biblioteca
+      POSTGRES_USER: admin_biblio
+      POSTGRES_PASSWORD: ClaveSeguraBiblioteca2026!
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    networks:
+      - red_biblioteca
+
+volumes:
+  datos_postgres:
+
+networks:
+  red_biblioteca:
+    driver: bridge
