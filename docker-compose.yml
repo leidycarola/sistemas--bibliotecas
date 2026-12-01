@@ -10,7 +10,8 @@ services:
     networks:
       - red_biblioteca
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
   api:
     build: ./api
@@ -18,22 +19,33 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 3306
-      DB_NAME: db_biblioteca
-      DB_USER: admin_biblio
-      DB_PASSWORD: ClaveSeguraBiblioteca2026!
+      DB_NAME: ${MARIADB_DATABASE}
+      DB_USER: ${MARIADB_USER}
+      DB_PASSWORD: ${MARIADB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - red_biblioteca
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   db:
     image: mariadb:lts
     container_name: biblioteca_db
     environment:
-      MARIADB_ROOT_PASSWORD: RootSeguraBiblioteca2026!
-      MARIADB_DATABASE: db_biblioteca
-      MARIADB_USER: admin_biblio
-      MARIADB_PASSWORD: ClaveSeguraBiblioteca2026!
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${MARIADB_DATABASE}
+      MARIADB_USER: ${MARIADB_USER}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
       - datos_mariadb:/var/lib/mysql
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro

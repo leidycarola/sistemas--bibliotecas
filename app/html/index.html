@@ -6,26 +6,42 @@
   <title>Sistema de Biblioteca</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 2rem; background: #f4f6f9; color: #1f2937; }
-    .card { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); max-width: 760px; margin-bottom: 1.5rem; }
-    button { background: #2563eb; color: #fff; border: none; padding: 0.65rem 1.1rem; border-radius: 6px; cursor: pointer; font-size: 0.95rem; }
+    .card { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); max-width: 960px; margin-bottom: 1.5rem; }
+    button { background: #2563eb; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
     button:hover { background: #1d4ed8; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: end; margin-top: 0.75rem; }
-    label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 0.3rem; }
-    input[type="text"] { width: 100%; padding: 0.55rem; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
-    .check-row { margin-top: 0.65rem; font-size: 0.9rem; }
-    pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+    button.btn-sec { background: #64748b; }
+    button.btn-sec:hover { background: #475569; }
+    button.btn-estado { background: #0d9488; padding: 0.38rem 0.65rem; font-size: 0.82rem; }
+    button.btn-estado:hover { background: #0f766e; }
+    button.btn-editar { background: #d97706; padding: 0.38rem 0.65rem; font-size: 0.82rem; }
+    button.btn-editar:hover { background: #b45309; }
+    button.btn-eliminar { background: #dc2626; padding: 0.38rem 0.65rem; font-size: 0.82rem; }
+    button.btn-eliminar:hover { background: #b91c1c; }
+    .form-grid { display: grid; grid-template-columns: 1.5fr 1.2fr 0.7fr 1fr auto; gap: 0.65rem; align-items: end; margin-top: 0.75rem; }
+    .filtros-grid { display: grid; grid-template-columns: 1fr 200px auto; gap: 0.65rem; align-items: center; margin-top: 0.75rem; }
+    label { display: block; font-size: 0.82rem; font-weight: bold; margin-bottom: 0.25rem; }
+    input[type="text"], input[type="number"], select { width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    .check-row { margin-top: 0.65rem; font-size: 0.88rem; display: flex; gap: 1rem; align-items: center; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.55rem; border-bottom: 1px solid #e5e7eb; }
+    th { background: #f8fafc; }
+    .badge-ok { background: #dcfce7; color: #166534; padding: 0.2rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: bold; }
+    .badge-no { background: #fee2e2; color: #991b1b; padding: 0.2rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: bold; }
+    .acciones { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1>Sistema de Biblioteca</h1>
     <p>Interfaz servida desde <strong>Nginx</strong> en el puerto <strong>8080</strong> sobre la red <code>red_biblioteca</code>.</p>
-    <button id="btnProbar">Probar conexión con API (/api/libros)</button>
+    <button id="btnProbar">Actualizar datos (/api/libros y /api/prestamos)</button>
   </div>
 
   <div class="card">
-    <h2>Registrar nuevo libro</h2>
+    <h2 id="tituloForm">Registrar nuevo libro</h2>
     <form id="formLibro">
+      <input id="editId" type="hidden" />
       <div class="form-grid">
         <div>
           <label for="titulo">Título</label>
@@ -36,49 +52,303 @@
           <input id="autor" type="text" placeholder="Ej. Carlos Ruiz Zafón" required />
         </div>
         <div>
-          <button type="submit">Guardar libro</button>
+          <label for="anio">Año</label>
+          <input id="anio" type="number" placeholder="2001" />
+        </div>
+        <div>
+          <label for="categoria">Categoría</label>
+          <input id="categoria" type="text" placeholder="Novela" value="General" />
+        </div>
+        <div>
+          <button id="btnGuardar" type="submit">Guardar libro</button>
         </div>
       </div>
       <div class="check-row">
         <label style="display:inline; font-weight:normal;">
           <input id="disponible" type="checkbox" checked /> Disponible para préstamo
         </label>
+        <button id="btnCancelarEdicion" type="button" class="btn-sec" style="display:none;">Cancelar edición</button>
       </div>
     </form>
   </div>
 
   <div class="card">
+    <h2>Catálogo de libros</h2>
+    <div class="filtros-grid">
+      <input id="buscador" type="text" placeholder="Buscar por título, autor o categoría..." />
+      <select id="filtroEstado">
+        <option value="todos">Todos los estados</option>
+        <option value="disponibles">Solo disponibles</option>
+        <option value="prestados">Solo prestados</option>
+      </select>
+      <button id="btnLimpiarFiltro" type="button" class="btn-sec">Limpiar</button>
+    </div>
+    <div id="contenedorTabla">Cargando catálogo...</div>
+  </div>
+
+  <div class="card">
+    <h2>Historial de préstamos</h2>
+    <div id="contenedorPrestamos">Cargando préstamos...</div>
+  </div>
+
+  <div class="card">
     <h2>Respuesta de la API</h2>
-    <pre id="salida">Haz clic en el botón o registra un libro para ver la respuesta...</pre>
+    <pre id="salida">Esperando consulta...</pre>
   </div>
 
   <script>
     const salida = document.getElementById("salida");
+    const contenedorTabla = document.getElementById("contenedorTabla");
+    const contenedorPrestamos = document.getElementById("contenedorPrestamos");
+    let librosCache = [];
 
-    async function cargarLibros() {
-      salida.textContent = "Consultando /api/libros...";
+    function renderTabla() {
+      const texto = document.getElementById("buscador").value.trim().toLowerCase();
+      const estado = document.getElementById("filtroEstado").value;
+
+      const filtrados = librosCache.filter((libro) => {
+        const coincideTexto =
+          !texto ||
+          String(libro.titulo || "").toLowerCase().includes(texto) ||
+          String(libro.autor || "").toLowerCase().includes(texto) ||
+          String(libro.categoria || "").toLowerCase().includes(texto);
+
+        const estaDisp = Boolean(libro.disponible);
+        const coincideEstado =
+          estado === "todos" ||
+          (estado === "disponibles" && estaDisp) ||
+          (estado === "prestados" && !estaDisp);
+
+        return coincideTexto && coincideEstado;
+      });
+
+      if (!filtrados.length) {
+        contenedorTabla.innerHTML = "<p>No hay libros que coincidan con el filtro.</p>";
+        return;
+      }
+
+      const filas = filtrados.map((libro) => {
+        const estaDisponible = Boolean(libro.disponible);
+        const badge = estaDisponible
+          ? '<span class="badge-ok">Disponible</span>'
+          : '<span class="badge-no">Prestado</span>';
+
+        const botonAccionEstado = estaDisponible
+          ? `<button class="btn-estado" onclick="prestarLibro(${libro.id})">Prestar</button>`
+          : `<button class="btn-estado" onclick="cambiarEstado(${libro.id}, true)">Marcar disponible</button>`;
+
+        return `
+          <tr>
+            <td>${libro.id}</td>
+            <td><strong>${libro.titulo}</strong></td>
+            <td>${libro.autor}</td>
+            <td>${libro.anio ?? "-"}</td>
+            <td>${libro.categoria ?? "General"}</td>
+            <td>${badge}</td>
+            <td>
+              <div class="acciones">
+                ${botonAccionEstado}
+                <button class="btn-editar" onclick="iniciarEdicion(${libro.id})">Editar</button>
+                <button class="btn-eliminar" onclick="eliminarLibro(${libro.id})">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      contenedorTabla.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Título</th>
+              <th>Autor</th>
+              <th>Año</th>
+              <th>Categoría</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>${filas}</tbody>
+        </table>
+      `;
+    }
+
+    function renderPrestamos(prestamos) {
+      if (!prestamos || !prestamos.length) {
+        contenedorPrestamos.innerHTML = "<p>No hay préstamos registrados aún.</p>";
+        return;
+      }
+
+      const filas = prestamos.map((p) => {
+        const devuelto = Boolean(p.fecha_devolucion);
+        const estadoTexto = devuelto
+          ? `<span class="badge-ok">Devuelto (${p.fecha_devolucion})</span>`
+          : `<button class="btn-estado" onclick="devolverPrestamo(${p.id})">Registrar devolución</button>`;
+
+        return `
+          <tr>
+            <td>${p.id}</td>
+            <td>${p.titulo} (#${p.libro_id})</td>
+            <td>${p.lector}</td>
+            <td>${p.fecha_prestamo}</td>
+            <td>${estadoTexto}</td>
+          </tr>
+        `;
+      }).join("");
+
+      contenedorPrestamos.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Libro</th>
+              <th>Lector</th>
+              <th>Fecha préstamo</th>
+              <th>Devolución</th>
+            </tr>
+          </thead>
+          <tbody>${filas}</tbody>
+        </table>
+      `;
+    }
+
+    async function cargarTodo() {
+      salida.textContent = "Consultando /api/libros y /api/prestamos...";
       try {
-        const res = await fetch("/api/libros");
-        const data = await res.json();
-        salida.textContent = JSON.stringify(data, null, 2);
+        const [resLibros, resPrestamos] = await Promise.all([
+          fetch("/api/libros"),
+          fetch("/api/prestamos")
+        ]);
+        const dataLibros = await resLibros.json();
+        const dataPrestamos = await resPrestamos.json();
+        librosCache = dataLibros.libros || [];
+        renderTabla();
+        renderPrestamos(dataPrestamos.prestamos || []);
+        salida.textContent = JSON.stringify({ libros: dataLibros, prestamos: dataPrestamos }, null, 2);
       } catch (err) {
-        salida.textContent = "Error al conectar con la API: " + err.message;
+        salida.textContent = "Error al consultar la API: " + err.message;
       }
     }
 
-    document.getElementById("btnProbar").addEventListener("click", cargarLibros);
+    function iniciarEdicion(id) {
+      const libro = librosCache.find((l) => l.id === id);
+      if (!libro) return;
+      document.getElementById("editId").value = libro.id;
+      document.getElementById("titulo").value = libro.titulo;
+      document.getElementById("autor").value = libro.autor;
+      document.getElementById("anio").value = libro.anio ?? "";
+      document.getElementById("categoria").value = libro.categoria ?? "General";
+      document.getElementById("disponible").checked = Boolean(libro.disponible);
+      document.getElementById("tituloForm").textContent = `Editando libro #${libro.id}`;
+      document.getElementById("btnGuardar").textContent = "Actualizar libro";
+      document.getElementById("btnCancelarEdicion").style.display = "inline-block";
+    }
+
+    function resetFormulario() {
+      document.getElementById("editId").value = "";
+      document.getElementById("formLibro").reset();
+      document.getElementById("categoria").value = "General";
+      document.getElementById("disponible").checked = true;
+      document.getElementById("tituloForm").textContent = "Registrar nuevo libro";
+      document.getElementById("btnGuardar").textContent = "Guardar libro";
+      document.getElementById("btnCancelarEdicion").style.display = "none";
+    }
+
+    async function prestarLibro(id) {
+      const lector = prompt("Nombre del lector que solicita el préstamo:");
+      if (!lector || !lector.trim()) return;
+      try {
+        const res = await fetch("/api/prestamos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ libro_id: id, lector: lector.trim() })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          salida.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        await cargarTodo();
+      } catch (err) {
+        salida.textContent = "Error al registrar préstamo: " + err.message;
+      }
+    }
+
+    async function devolverPrestamo(prestamoId) {
+      try {
+        const res = await fetch(`/api/prestamos/${prestamoId}/devolver`, { method: "PATCH" });
+        const data = await res.json();
+        if (!res.ok) {
+          salida.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        await cargarTodo();
+      } catch (err) {
+        salida.textContent = "Error al devolver préstamo: " + err.message;
+      }
+    }
+
+    async function cambiarEstado(id, nuevoDisponible) {
+      try {
+        const res = await fetch(`/api/libros/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ disponible: nuevoDisponible })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          salida.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        await cargarTodo();
+      } catch (err) {
+        salida.textContent = "Error al actualizar estado: " + err.message;
+      }
+    }
+
+    async function eliminarLibro(id) {
+      try {
+        const res = await fetch(`/api/libros/${id}`, { method: "DELETE" });
+        const data = await res.json();
+        if (!res.ok) {
+          salida.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        await cargarTodo();
+      } catch (err) {
+        salida.textContent = "Error al eliminar libro: " + err.message;
+      }
+    }
+
+    document.getElementById("btnProbar").addEventListener("click", cargarTodo);
+    document.getElementById("btnCancelarEdicion").addEventListener("click", resetFormulario);
+    document.getElementById("buscador").addEventListener("input", renderTabla);
+    document.getElementById("filtroEstado").addEventListener("change", renderTabla);
+    document.getElementById("btnLimpiarFiltro").addEventListener("click", () => {
+      document.getElementById("buscador").value = "";
+      document.getElementById("filtroEstado").value = "todos";
+      renderTabla();
+    });
 
     document.getElementById("formLibro").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const editId = document.getElementById("editId").value;
+      const anioVal = document.getElementById("anio").value.trim();
       const payload = {
         titulo: document.getElementById("titulo").value.trim(),
         autor: document.getElementById("autor").value.trim(),
+        anio: anioVal ? Number(anioVal) : null,
+        categoria: document.getElementById("categoria").value.trim() || "General",
         disponible: document.getElementById("disponible").checked
       };
-      salida.textContent = "Guardando libro...";
+
+      const url = editId ? `/api/libros/${editId}` : "/api/libros";
+      const method = editId ? "PUT" : "POST";
+
       try {
-        const res = await fetch("/api/libros", {
-          method: "POST",
+        const res = await fetch(url, {
+          method,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
@@ -87,13 +357,14 @@
           salida.textContent = JSON.stringify(data, null, 2);
           return;
         }
-        document.getElementById("formLibro").reset();
-        document.getElementById("disponible").checked = true;
-        await cargarLibros();
+        resetFormulario();
+        await cargarTodo();
       } catch (err) {
-        salida.textContent = "Error al guardar el libro: " + err.message;
+        salida.textContent = "Error al guardar libro: " + err.message;
       }
     });
+
+    cargarTodo();
   </script>
 </body>
 </html>

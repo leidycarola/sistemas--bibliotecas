@@ -1,17 +1,3 @@
-# Archivos del sistema y editores
-.DS_Store
-Thumbs.db
-*.swp
-*.log
-
-# Variables de entorno y secretos (si usas .env)
 .env
-.env.*
-!.env.example
-
-# Dependencias o carpetas temporales comunes
-node_modules/
 __pycache__/
 *.pyc
-venv/
-.venv/
