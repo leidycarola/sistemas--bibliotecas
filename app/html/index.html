@@ -5,11 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema de Biblioteca</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 820px; margin: 40px auto; padding: 0 16px; background: #f4f6f9; color: #1f2937; }
-    .card { background: #ffffff; border-radius: 10px; padding: 22px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); margin-bottom: 20px; }
-    button { background: #2563eb; color: #fff; border: none; padding: 10px 18px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #f4f6f9; color: #1f2937; }
+    .card { background: #fff; padding: 1.5rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); max-width: 760px; margin-bottom: 1.5rem; }
+    button { background: #2563eb; color: #fff; border: none; padding: 0.65rem 1.1rem; border-radius: 6px; cursor: pointer; font-size: 0.95rem; }
     button:hover { background: #1d4ed8; }
-    pre { background: #111827; color: #f3f4f6; padding: 14px; border-radius: 8px; overflow-x: auto; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.75rem; align-items: end; margin-top: 0.75rem; }
+    label { display: block; font-size: 0.85rem; font-weight: bold; margin-bottom: 0.3rem; }
+    input[type="text"] { width: 100%; padding: 0.55rem; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+    .check-row { margin-top: 0.65rem; font-size: 0.9rem; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; }
   </style>
 </head>
 <body>
@@ -20,13 +24,38 @@
   </div>
 
   <div class="card">
+    <h2>Registrar nuevo libro</h2>
+    <form id="formLibro">
+      <div class="form-grid">
+        <div>
+          <label for="titulo">Título</label>
+          <input id="titulo" type="text" placeholder="Ej. La sombra del viento" required />
+        </div>
+        <div>
+          <label for="autor">Autor</label>
+          <input id="autor" type="text" placeholder="Ej. Carlos Ruiz Zafón" required />
+        </div>
+        <div>
+          <button type="submit">Guardar libro</button>
+        </div>
+      </div>
+      <div class="check-row">
+        <label style="display:inline; font-weight:normal;">
+          <input id="disponible" type="checkbox" checked /> Disponible para préstamo
+        </label>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
     <h2>Respuesta de la API</h2>
-    <pre id="salida">Aún no se ha consultado la API.</pre>
+    <pre id="salida">Haz clic en el botón o registra un libro para ver la respuesta...</pre>
   </div>
 
   <script>
-    document.getElementById("btnProbar").addEventListener("click", async () => {
-      const salida = document.getElementById("salida");
+    const salida = document.getElementById("salida");
+
+    async function cargarLibros() {
       salida.textContent = "Consultando /api/libros...";
       try {
         const res = await fetch("/api/libros");
@@ -34,6 +63,35 @@
         salida.textContent = JSON.stringify(data, null, 2);
       } catch (err) {
         salida.textContent = "Error al conectar con la API: " + err.message;
+      }
+    }
+
+    document.getElementById("btnProbar").addEventListener("click", cargarLibros);
+
+    document.getElementById("formLibro").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        titulo: document.getElementById("titulo").value.trim(),
+        autor: document.getElementById("autor").value.trim(),
+        disponible: document.getElementById("disponible").checked
+      };
+      salida.textContent = "Guardando libro...";
+      try {
+        const res = await fetch("/api/libros", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          salida.textContent = JSON.stringify(data, null, 2);
+          return;
+        }
+        document.getElementById("formLibro").reset();
+        document.getElementById("disponible").checked = true;
+        await cargarLibros();
+      } catch (err) {
+        salida.textContent = "Error al guardar el libro: " + err.message;
       }
     });
   </script>
